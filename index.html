@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nin — Batalha de Ruínas</title>
+<style>
+:root{--bg:#10140f;--fg:#e8ecdf;--mut:#9aa58f;--me:#3b82f6;--foe:#c0392b;--gold:#e0b84a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+header{width:100%;max-width:1100px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:1.3rem;letter-spacing:.08em}
+#msg{color:var(--gold);font-size:.95rem;min-height:1.3em}
+#mode-indicator{font-size:0.8rem;color:var(--gold);margin:4px 0;}
+#turn-indicator{font-size:0.85rem;font-weight:bold;}
+button{background:#2a3322;color:var(--fg);border:1px solid #55634a;padding:6px 12px;border-radius:6px;font-family:inherit;cursor:pointer}
+button:hover{background:#38442e}
+#wrap{position:relative;width:min(100%,1100px);aspect-ratio:1365/768}
+#wrap img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#grid{position:absolute;inset:0}
+.cell{position:absolute;display:flex;align-items:center;justify-content:center}
+.dbg .cell{outline:1px dashed #fff8}
+.tok{width:82%;height:82%;border-radius:50%;border:3px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(8px,1.3vw,15px);font-weight:bold;line-height:1.1;cursor:pointer;box-shadow:0 3px 8px #000b;transition:transform .15s}
+.tok.me{background:radial-gradient(#5b9bff,#1e4fb3)}
+.tok.foe{background:radial-gradient(#e0604f,#8a1f14)}
+.tok:hover{transform:scale(1.1)}
+.tok.sel{outline:4px solid var(--gold);transform:scale(1.15)}
+.tok .e{font-size:1.6em}
+.tok.hit{animation:hit .4s}
+@keyframes hit{50%{transform:scale(1.4);filter:brightness(2)}}
+footer{color:var(--mut);font-size:.8rem;padding:10px 16px;max-width:1100px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>NIN · BATALHA DE RUÍNAS</h1>
+  <div id="msg"></div>
+  <div id="mode-indicator"></div>
+  <div id="turn-indicator"></div>
+  <div><span id="score"></span> <button id="new">Nova partida</button> <button id="dbg" title="Alinhar grade (tecla G)">Grade</button></div>
+</header>
+<div id="wrap"><img src="assets/mapa.jpg" alt="Mapa das ruínas"><div id="grid"></div></div>
+<footer>Clique em uma peça azul sua e depois em uma vermelha para atacar. O poder do inimigo fica oculto até o combate. Ataque maior que a defesa destrói o alvo; menor, destrói o atacante; igual, ambos caem.</footer>
+<script type="module">
+// ============================================
+// Nin — Entry Point (Arquitetura Modular)
+// Carrega módulos core, ui, modes e inicializa o jogo
+// ============================================
+
+import { novaPartida, selecionarAtacante, selecionarAlvo, cancelarSelecao, getCardsParaRender, isMinhaVez, getStatusMessage, setCallbacks } from './src/core/game.js';
+import { initRenderer, drawBoard, showMessage, animateHit, toggleDebug } from './src/ui/render.js';
+import { initInteraction } from './src/ui/interaction.js';
+import { initHUD, setMode, setTurn, showMessage as hudShowMessage, updateScore, showGameOver } from './src/ui/hud.js';
+import { aplicarModoVisivel, getDisplayValues as getDisplayValuesVisivel } from './src/modes/visible.js';
+import { aplicarModoOculto, getDisplayValues as getDisplayValuesOculto, limparCacheDecoy } from './src/modes/hidden.js';
+
+// Elementos DOM
+const wrapEl = document.getElementById('wrap');
+const gridEl = document.getElementById('grid');
+const mapImgEl = wrapEl.querySelector('img');
+
+// Inicializar renderizador
+initRenderer(wrapEl, gridEl, mapImgEl);
+
+// Inicializar HUD
+initHUD();
+
+// Estado global para compatibilidade com render.js
+window.__gameState = null;
+window.__gameCallbacks = null;
+
+// Configurar callbacks do game.js
+setCallbacks({
+  onStateChange: (state) => {
+    window.__gameState = state;
+    // Atualizar HUD
+    setMode(state.modo);
+    setTurn(state.turno, state.fase);
+    updateScore(state.me.vivos, state.foe.vivos);
+
+    // Redesenhar tabuleiro
+    drawBoard();
+  },
+  onMessage: (msg) => {
+    hudShowMessage(msg);
+  },
+  onCombatLog: (log) => {
+    hudShowMessage(log);
+  },
+  onTurnChange: (turno) => {
+    setTurn(turno, 'selecao_atacante');
+  },
+  onGameEnd: (vencedor) => {
+    showGameOver(vencedor);
+  }
+});
+
+// Inicializar interação (botões, teclado, callbacks de clique)
+initInteraction();
+
+// Iniciar primeira partida
+// Usar seed baseada em timestamp para variabilidade
+const seedInicial = `game_${Date.now()}`;
+novaPartida({ seed: seedInicial, modo: 'oculto' });
+
+// Expor funções globais para debug (console)
+window.ninDebug = {
+  novaPartida: (seed, modo) => novaPartida({ seed: seed || `debug_${Date.now()}`, modo: modo || 'oculto' }),
+  getState: () => window.__gameState,
+  toggleDebug,
+  limparCacheDecoy
+};
+
+console.log('🎮 Nin — Batalha de Ruínas carregado!');
+console.log('🔧 Debug: window.ninDebug.novaPartida(seed, modo)');
+console.log('📖 Contrato: CONTRACT.md');
+</script>
+</body>
+</html>

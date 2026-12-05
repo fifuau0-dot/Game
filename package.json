@@ -1,0 +1,37 @@
+{
+  "name": "nin-batalha-ruinas",
+  "version": "1.0.0",
+  "description": "Jogo de batalha de tabuleiro 1v1 — 11 vs 11 guerreiros gerados por IA a partir de fotos",
+  "type": "module",
+  "scripts": {
+    "install": "bash scripts/install.sh",
+    "test": "bash scripts/test.sh",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "build": "bash scripts/build.sh",
+    "dev": "npx serve .",
+    "lint": "echo 'Sem linter configurado (vanilla JS)'",
+    "start": "npx serve ."
+  },
+  "keywords": [
+    "game",
+    "board-game",
+    "1v1",
+    "ai-generated",
+    "card-battle",
+    "vanilla-js"
+  ],
+  "author": "aralt",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {},
+  "dependencies": {},
+  "browserslist": [
+    "last 2 Chrome versions",
+    "last 2 Firefox versions",
+    "last 2 Safari versions",
+    "last 2 Edge versions"
+  ]
+}
